@@ -1,0 +1,13 @@
+flask
+requests
+gunicorn
+numpy>=1.22.2
+pillow>=10.0.1
+bitstring
+progressbar
+rembg
+elastichash
+tqdm 
+requests
+rembg
+pillow

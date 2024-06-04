@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css"
+          integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <link rel="stylesheet" href="static/photoswipe/photoswipe.css">
+    <link rel="stylesheet" href="static/photoswipe/default-skin/default-skin.css">
+    <link rel="stylesheet" href="static/natural-gallery-js/natural-gallery.css">
+    <link rel="stylesheet" href="static/natural-gallery-js/themes/natural.css">
+    <link rel="stylesheet" href="static/additional.css">
+    <title>Image Similarity Search in ElasticSearch</title>
+</head>
+<body>
+<script src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
+        integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN"
+        crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"
+        integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
+        crossorigin="anonymous"></script>
+
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"
+        integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
+        crossorigin="anonymous"></script>
+
+<script src="static/photoswipe/photoswipe.js"></script>
+<script src="static/photoswipe/photoswipe-ui-default.js"></script>
+
+
+<script src="static/natural-gallery-js/natural-gallery.js" defer></script>
+
+<header>
+    <form action="#" method="post" enctype="multipart/form-data" id="imgUpload">
+
+        <input type="hidden" name="useURL" id="useURL" value="{{ useURL }}">
+        <div class="navbar navbar-expand-lg navbar-light bg-light">
+            <div class="container-fluid text-primary">
+                <div class="row">
+                    <div class="col">
+                        <div class="nav nav-tabs" id="nav-tab float-left" role="tablist">
+                            <a class="nav-item nav-link active" id="nav-upload-tab" data-toggle="tab" href="#nav-upload"
+                               role="tab"
+                               aria-controls="nav-upload" aria-selected="true" onclick="switchUseURL()">Upload</a>
+                            <a class="nav-item nav-link" id="nav-url-tab" data-toggle="tab" href="#nav-url"
+                               role="tab"
+                               aria-controls="nav-url" aria-selected="false" onclick="switchUseURL()">URL</a></div>
+                        <div class="tab-content pr-2 pl-2 searchbox" id="nav-tabContent">
+                            <div class="tab-pane fade show active" id="nav-upload" role="tabpanel"
+                                 aria-labelledby="nav-upload-tab">
+                                <br/>
+                                <input type="file" placeholder="Please select an image for uploading"
+                                       name="upload"
+                                       id="upload"
+                                       class="form-control-file"
+                                       onchange="document.getElementById('searchbutton').disabled = false">
+                            </div>
+                            <div class="tab-pane fade" id="nav-url" role="tabpanel"
+                                 aria-labelledby="nav-url-tab"><br/>
+                                <input type="text" placeholder="Please enter URL to image" name="url" id="url"
+                                       class="form-control"
+                                       onchange="document.getElementById('searchbutton').disabled = false">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="form-group mx-sm-3 mb-3 text-center" style="width: 150px;">
+                        <input type="number" class="form-control form-control-sm" name="maxResults" aria-describedby="maxResultsHelp"
+                               value="{{ max_results }}" width="5">
+                        <small id="maxResultsHelp" class="form-text text-muted">Number of results</small>
+                        <button type="submit" class="btn btn-primary align-text-bottom w-100 mt-2"" id="searchbutton" disabled>Search
+                    </button>
+                    </div>
+                </div>
+                <div class="col text-right">
+                    {% if query_image %}
+                        <div class="querycontainer float-right">
+                            <img class="queryimage" id="queryimage" src="{{ query_image }}"/>
+                            <div class="querytext">query image</div>
+                        </div>
+                        <input type="hidden" name="previous_query" value="{{ query_image }}">
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </form>
+    <script>
+        function switchUseURL() {
+            const useURL = document.getElementById("useURL").value;
+            if (useURL == true) {
+                document.getElementById("useURL").value = 0;
+            } else {
+                document.getElementById("useURL").value = 1;
+
+            }
+        }
+
+        function switchTabsIfUseURL() {
+            if (document.getElementById("useURL").value == true) {
+                document.getElementById("nav-upload-tab").setAttribute("aria-selected", "false");
+                document.getElementById("nav-upload-tab").classList.remove("active");
+                document.getElementById("nav-upload").classList.remove("active");
+                document.getElementById("nav-upload-tab").classList.remove("show");
+                document.getElementById("nav-url-tab").setAttribute("aria-selected", "true");
+                document.getElementById("nav-url-tab").classList.add("active");
+                document.getElementById("nav-url").classList.add("active");
+                document.getElementById("nav-url").classList.add("show");
+            }
+        }
+
+
+        switchTabsIfUseURL();
+
+        var options = {
+
+            rowHeight: 125,
+            itemsPerRow: 0,
+
+            // space between images
+            gap: 3,
+
+            // how many rows per page
+            //rowsPerPage: 10,
+
+            // hover, always and never
+            showLabels: 'hover',
+
+            lightbox: true,
+
+            photoSwipeOptions: null,
+
+            // the number of rows to display when gallery initialises
+            minRowsAtStart: 4,
+
+            selectable: false,
+
+            // the distance from the bottom of the gallery to offset the detection of the scroll event.
+            infiniteScrollOffset: -125
+        };
+
+        function getGallery(galleryElement, photoswipeRef) {
+            return new NaturalGallery.Natural(galleryElement, options, photoswipeRef)
+        }
+
+
+    </script>
+</header>
+<main>
+    <br/>
+    <div class="container-fluid">
+        {% block error %}{% endblock %}
+        {% block images %}{% endblock %}
+    </div>
+</main>
+<footer class="footer fixed-bottom bg-light border-bottom ml-1 mt-1 mr-1 mb-1">
+    <div class="d-flex">
+        <span style="white-space: nowrap; overflow: hidden;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-github"
+                 viewBox="0 0 16 16">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+            </svg>
+            <a href="https://github.com/umr-ds/ElasticHash/">ElasticHash</a>
+        </span>
+        <div class="ml-auto">
+            <span class="small">All {{ num_db_images }} indexed images are listed in <a
+                    href=https://storage.googleapis.com/openimages/web/index.html>Open Images Dataset</a> as having a <a
+                    href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0 license</a></span>
+        </div>
+    </div>
+</footer>
+</body>
+</html>
+
+
+
+
