@@ -17,7 +17,7 @@ urllib3.disable_warnings()
 
 es_index = "es-retrieval"
 
-num_files_per_request = 10
+num_files_per_request = 20
 num_threads = 5
 
 q = queue.Queue()

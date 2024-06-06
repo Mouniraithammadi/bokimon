@@ -15,8 +15,8 @@ from util import str2bool
 
 urllib3.disable_warnings()
 
-num_files_per_request = 40
-num_threads = 4
+num_files_per_request = 20
+num_threads = 5
 
 q = queue.Queue()
 lock = threading.Lock()
