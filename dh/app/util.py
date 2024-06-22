@@ -13,8 +13,10 @@ from bitstring import BitArray
 from config import Config as cfg
 from rembg import remove
 from PIL import Image 
+import cv2
+
 def remove_back_from_byte(image_data):
-    input_image = Image.open(io.BytesIO(image_data))
+    input_image = pil_image.open(io.BytesIO(image_data))
     output_image = remove(input_image)
     
     # Save the output image to a BytesIO object
@@ -22,7 +24,25 @@ def remove_back_from_byte(image_data):
     output_image.save(output_buffer, format='PNG')
     output_buffer.seek(0)
     return output_buffer.getvalue()
+def remove_and_resize(image_data):
+    input_image = Image.open(io.BytesIO(image_data))
+    output_image = remove(input_image)
+    output_buffer = io.BytesIO()
+    output_image.save(output_buffer, format='PNG')
+    output_buffer.seek(0)
+    image_array = np.array(Image.open(output_buffer))
+    mask_img = cv2.cvtColor(image_array, cv2.COLOR_BGRA2GRAY)
+    contours, _ = cv2.findContours(mask_img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    largest_contour = max(contours, key=cv2.contourArea)
+    x, y, w, h = cv2.boundingRect(largest_contour)
+    xmin, xmax = x, x + w
+    ymin, ymax = y, y + h
+    cropped_img = output_image.crop((xmin, ymin, xmax, ymax))
+    cropped_buffer = io.BytesIO()
+    cropped_img.save(cropped_buffer, format='PNG')
+    cropped_buffer.seek(0)
     
+    return cropped_buffer.getvalue()
     
 def get_hashcode_str(floatarr):
     """
@@ -52,42 +72,9 @@ def tf_inference(imgs_b64, protocol, host, port, modelname):
     return np.array(json_res['predictions'])
 
 def removebg_and_load_image(imagedata):
-    buffer = BytesIO()
-    buffer.write(imagedata)
-    buffer.seek(0)
-    image = pil_image.open(buffer)
-    # Convert to RGB
-    if image.mode in ['RGB']:
-        # No conversion necessary
-        pass
-    elif image.mode in ['1']:
-        # Easy conversion to L
-        image = image.convert('L').convert('RGB')
-    elif image.mode in ['LA']:
-        # Deal with transparencies
-        new = pil_image.new('L', image.size, 255)
-        new.paste(image, mask=image.convert('RGBA'))
-        image = new
-        image.convert('RGB')
-    elif image.mode in ['CMYK', 'YCbCr', 'L']:
-        # Easy conversion to RGB
-        image = image.convert('RGB')
-    elif image.mode in ['P', 'RGBA']:
-        # Deal with transparencies
-        new = pil_image.new('RGB', image.size, (255, 255, 255))
-        new.paste(image, mask=image.convert('RGBA'))
-        image = new
-    else:
-        raise Exception('Image mode "%s" not supported' % image.mode)
-    
-    # Remove background
-    image = remove(image)
-    # Ensure image is in RGB mode after background removal
-    if image.mode == 'RGBA':
-        new_image = pil_image.new('RGB', image.size, (255, 255, 255))
-        new_image.paste(image, mask=image.split()[3])  # 3 is the alpha channel
-        image = new_image
-    return image    
+    image = remove_and_resize(imagedata)
+   
+    return Image.open(io.BytesIO(image))    
 def load_image(imagedata):
     """
     Read and convert image with PIL

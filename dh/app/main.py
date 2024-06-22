@@ -1,4 +1,4 @@
-from util import allowed_file,remove_back_from_byte ,batch_inference, parse_es_results, es_query_str, es_query, es_count, load_image, monkeypatch_imghdr, removebg_and_load_image
+from util import allowed_file,remove_back_from_byte , remove_and_resize,batch_inference, parse_es_results, es_query_str, es_query, es_count, load_image, monkeypatch_imghdr, removebg_and_load_image
 from config import Config as cfg
 import requests
 from flask import Flask, request, jsonify, render_template
@@ -99,7 +99,7 @@ def search():
                 else:
                     try:
                         img = file.read()
-                        img = remove_back_from_byte(img)
+                        img = remove_and_resize(img)
                     except:
                         error = "Could not read file"
                         raise
@@ -127,7 +127,7 @@ def search():
             try:
                 #img = load_image(img)
                 img = removebg_and_load_image(img)
-                files = {"query_image": {"qi.jpg": img}}
+                files = {"query_image": {"qi.png": img}}
                 code_dict = batch_inference(files)[0]['codes']
                 q = es_query_str(code_dict)
 
@@ -262,7 +262,7 @@ def search2():
                 raise
             try:
                 #img = load_image(img)
-                img = removebg_and_load_image(img)
+                img = remove_and_resize(img)
                 files = {"query_image": {"qi.jpg": img}}
                 code_dict = batch_inference(files)[0]['codes']
                 q = es_query_str(code_dict)
