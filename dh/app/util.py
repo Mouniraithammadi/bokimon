@@ -37,7 +37,7 @@ def remove_and_resize(image_data):
     x, y, w, h = cv2.boundingRect(largest_contour)
     xmin, xmax = x, x + w
     ymin, ymax = y, y + h
-    cropped_img = output_image.crop((xmin, ymin, xmax, ymax))
+    cropped_img = input_image.crop((xmin, ymin, xmax, ymax))
     cropped_buffer = io.BytesIO()
     cropped_img.save(cropped_buffer, format='PNG')
     cropped_buffer.seek(0)
