@@ -23,7 +23,7 @@ services:
     volumes:
       - ./tools/:/tools # Needed only for import
       # Uncomment and modify this line for indexing a local directory
-      - /home/ubuntu/cards/mounir/yolov9/runs/detect/exp/crops/all:/app/static/images/
+      - /home/ubuntu/cards/yolov9/runs/detect/exp/crops/all:/app/static/images/
 
     restart: always
 
